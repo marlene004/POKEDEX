@@ -20,120 +20,47 @@ import ArenaBackground from "@/components/arena-background";
 interface PokemonBattleProps {
   playerTeam: Pokemon[];
   enemyTeam: Pokemon[];
-  onBattleEnd: (playerWon: boolean) => void;
+  onBattleEnd: (playerWon: boolean, playerTeam?: Pokemon[], enemyTeam?: Pokemon[]) => void;
   levelId?: number;
+  isAutoBattle?: boolean; // [NEW]
+  forcedWinner?: 'player' | 'enemy'; // [NEW]
 }
 
-function HealthBar({ current, max, isEnemy }: { current: number; max: number; isEnemy?: boolean }) {
-  const percentage = Math.max(0, (current / max) * 100);
-  let barColor = "from-emerald-400 to-emerald-600 shadow-[0_0_15px_rgba(52,211,153,0.4)]";
-  if (percentage <= 50) barColor = "from-amber-400 to-amber-600 shadow-[0_0_15px_rgba(fbbf24,0.4)]";
-  if (percentage <= 20) barColor = "from-rose-500 to-rose-700 shadow-[0_0_15px_rgba(f43f5e,0.4)]";
-
-  return (
-    <div className={`w-full bg-black/40 rounded-full h-2.5 overflow-hidden border border-white/10 relative ${isEnemy ? "scale-x-[-1]" : ""}`}>
-      <div
-        className={`h-full transition-all duration-700 bg-gradient-to-r ${barColor} relative`}
-        style={{ width: `${percentage}%` }}
-      >
-        <div className="absolute inset-0 animate-shimmer bg-gradient-to-r from-transparent via-white/20 to-transparent w-full" />
-      </div>
-    </div>
-  );
-}
-
-function PokemonHUD({
-  pokemon,
-  isEnemy,
-  isShaking,
-  isAttacking,
-  className
-}: {
-  pokemon: Pokemon;
-  isEnemy: boolean;
-  isShaking: boolean;
-  isAttacking?: boolean;
-  className?: string;
-}) {
-  return (
-    <div className={`relative transition-all duration-500 ${isShaking ? "animate-shake-hard" : ""} ${className || ""}`}>
-      {/* Sprite Area - Optimized for fixed height */}
-      <div className={`relative flex justify-center transition-transform duration-500 ${isAttacking ? (isEnemy ? "-translate-x-8 scale-110" : "translate-x-8 scale-110") : "scale-100"}`}>
-        <div className={`absolute inset-0 blur-[60px] opacity-20 rounded-full ${TYPE_BADGE_COLORS[pokemon.types[0]] || "bg-slate-400"}`} />
-        
-        <img
-          src={pokemon.sprite || "/placeholder.svg"}
-          alt={pokemon.name}
-          className={`w-32 h-32 sm:w-48 sm:h-48 object-contain drop-shadow-[0_15px_40px_rgba(0,0,0,0.6)] transition-all duration-500 ${pokemon.hp <= 0 ? "opacity-30 grayscale blur-[2px] scale-75 translate-y-4" : "animate-float"}`}
-          style={{ imageRendering: 'pixelated' }}
-        />
-      </div>
-
-      {/* Floating Mini HUD */}
-      <div className={`absolute ${isEnemy ? "-top-4 lg:top-0 -left-12 lg:-left-20" : "-top-4 lg:top-0 -right-12 lg:-right-20"} z-30 transition-all duration-500`}>
-        <div className={`bg-black/70 backdrop-blur-2xl border border-white/10 rounded-xl p-2 sm:p-3 w-44 sm:w-56 shadow-2xl ${pokemon.hp <= 0 ? "opacity-60 grayscale" : ""}`}>
-           <div className="flex justify-between items-center mb-1">
-             <span className="text-[10px] sm:text-xs font-black uppercase text-white truncate w-24 sm:w-32 italic">{pokemon.name}</span>
-             <span className="text-[8px] sm:text-[10px] font-black text-cyan-400">LV.{pokemon.level || 50}</span>
-           </div>
-           <HealthBar current={pokemon.hp} max={pokemon.maxHp} isEnemy={isEnemy} />
-           <div className="flex justify-between mt-1 px-0.5">
-             <div className="flex gap-1">
-               {pokemon.types.map(t => (
-                 <div key={t} className={`w-1.5 h-1.5 rounded-full ${TYPE_BADGE_COLORS[t] || "bg-gray-400"}`} title={t} />
-               ))}
-             </div>
-             <span className="text-[8px] font-black tabular-nums text-white/50">{pokemon.hp} / {pokemon.maxHp}</span>
-           </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function TeamHUD({ team, isEnemy, activeIndex }: { team: Pokemon[]; isEnemy: boolean; activeIndex: number }) {
-  return (
-    <div className={`flex flex-col ${isEnemy ? "items-end" : "items-start"}`}>
-      <div className="flex -space-x-2 sm:-space-x-3 mb-3">
-        {team.map((p, i) => (
-          <div
-            key={p.id}
-            className={`relative w-10 h-10 sm:w-14 sm:h-14 rounded-2xl border-2 transition-all duration-500 overflow-hidden bg-black/40 backdrop-blur-md
-              ${i === activeIndex ? "border-cyan-400 z-10 scale-110 shadow-[0_0_15px_rgba(34,211,238,0.4)]" : "border-white/10 z-0 grayscale opacity-60"}
-              ${p.hp <= 0 ? "opacity-20 grayscale-0 saturat-0 bg-red-900/20" : ""}
-            `}
-          >
-            <img src={p.sprite} alt={p.name} className="w-full h-full object-contain p-1" />
-            {p.hp <= 0 && (
-              <div className="absolute inset-0 bg-red-500/20 flex items-center justify-center">
-                <div className="w-full h-0.5 bg-red-500 rotate-45 absolute" />
-              </div>
-            )}
-            {/* Tiny health indicator */}
-            <div className="absolute bottom-0 left-0 right-0 h-1 bg-black/50">
-               <div 
-                 className={`h-full transition-all duration-500 ${p.hp < p.maxHp * 0.2 ? "bg-red-500" : "bg-emerald-500"}`} 
-                 style={{ width: `${(p.hp / p.maxHp) * 100}%` }}
-               />
-            </div>
-          </div>
-        ))}
-      </div>
-      <span className="text-[9px] sm:text-[11px] font-black tracking-[0.3em] text-white/40 uppercase italic px-1">
-        {isEnemy ? "ADVERSAIRE" : "VOTRE ÉQUIPE"}
-      </span>
-    </div>
-  );
-}
+import { TeamHUD, PokemonHUD, HealthBar } from "@/components/ui/battle-hud";
 
 export function PokemonBattle({
   playerTeam,
   enemyTeam,
   onBattleEnd,
-  levelId = 1
+  levelId = 1,
+  isAutoBattle = false,
+  forcedWinner
 }: PokemonBattleProps) {
-  const [playerPokemon, setPlayerPokemon] = useState<Pokemon[]>(playerTeam.map((p) => ({ ...p })));
-  const [enemyPokemon, setEnemyPokemon] = useState<Pokemon[]>(enemyTeam.map((p) => ({ ...p })));
+  // Initialize with optional buffs for forced winner
+  const [playerPokemon, setPlayerPokemon] = useState<Pokemon[]>(() => 
+    playerTeam.map((p) => {
+        const buff = forcedWinner === 'player' ? 2.0 : 1.0; // 2x stats for winner
+        return { 
+            ...p, 
+            maxHp: Math.floor(p.maxHp * buff), 
+            hp: Math.floor(p.maxHp * buff),
+            attack: Math.floor(p.attack * buff)
+        };
+    })
+  );
+  
+  const [enemyPokemon, setEnemyPokemon] = useState<Pokemon[]>(() => 
+    enemyTeam.map((p) => {
+        const buff = forcedWinner === 'enemy' ? 2.0 : 1.0; // 2x stats for winner
+        return { 
+            ...p, 
+            maxHp: Math.max(1, Math.floor(p.maxHp * buff)), 
+            hp: Math.max(1, Math.floor(p.maxHp * buff)),
+            attack: Math.floor(p.attack * buff)
+        };
+    })
+  );
+
   const [playerActiveIndex, setPlayerActiveIndex] = useState(0);
   const [enemyActiveIndex, setEnemyActiveIndex] = useState(0);
   const [battleLog, setBattleLog] = useState<string[]>(["Initialisation du combat..."]);
@@ -273,7 +200,7 @@ export function PokemonBattle({
       const nextIndex = findNextAlive(isPlayerAttacker ? enemyPokemon.map((p, i) => i === enemyActiveIndex ? {...p, hp: 0} : p) : playerPokemon.map((p, i) => i === playerActiveIndex ? {...p, hp: 0} : p));
       
       if (nextIndex === -1) {
-        onBattleEnd(isPlayerAttacker);
+        onBattleEnd(isPlayerAttacker, playerPokemon, enemyPokemon);
         return;
       }
 
@@ -313,6 +240,27 @@ export function PokemonBattle({
     audioManager.play(`attack_${attack.type}`);
     executeCombatCycle(attack, true);
   };
+
+  // Auto-Battle Logic for Player
+  const attackScheduledRef = useRef(false);
+  
+  useEffect(() => {
+      if (isAutoBattle && isPlayerTurn && !isAnimating && showIntro === false && !attackScheduledRef.current) {
+          const active = playerPokemon[playerActiveIndex];
+          if (active && active.hp > 0) {
+              attackScheduledRef.current = true;
+              const timer = setTimeout(() => {
+                  const attack = ATTACKS[Math.floor(Math.random() * ATTACKS.length)];
+                  handlePlayerAttack(attack);
+                  attackScheduledRef.current = false;
+              }, 1500); 
+              return () => {
+                  clearTimeout(timer);
+                  attackScheduledRef.current = false;
+              };
+          }
+      }
+  }, [isAutoBattle, isPlayerTurn, isAnimating, showIntro, playerActiveIndex]);
 
   return (
     <div className="h-[100vh] w-full flex flex-col bg-[#020617] text-white overflow-hidden relative font-sans select-none">

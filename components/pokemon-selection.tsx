@@ -9,6 +9,7 @@ interface PokemonSelectionProps {
   onSelectPokemon: (pokemon: Pokemon) => void;
   onStartBattle: () => void;
   isLoading: boolean;
+  mode?: 'team' | 'analysis' | 'compare' | 'team-build'; // [NEW]
 }
 
 export function PokemonSelection({
@@ -16,7 +17,8 @@ export function PokemonSelection({
   selectedPokemon,
   onSelectPokemon,
   onStartBattle,
-  isLoading
+  isLoading,
+  mode = 'team' // Default to team building
 }: PokemonSelectionProps) {
   const isSelected = (pokemon: Pokemon) =>
     selectedPokemon.some((p) => p.id === pokemon.id);
@@ -34,48 +36,52 @@ export function PokemonSelection({
     <div className="min-h-screen p-6">
       <div className="max-w-6xl mx-auto">
         <h1 className="text-4xl font-bold text-white text-center mb-2 drop-shadow-lg">
-          Pokémon Battle
+          {mode === 'analysis' ? 'Sélecteur de Pokémon' : 'Pokémon Battle'}
         </h1>
         <p className="text-white/80 text-center mb-8">
-          Select 3 Pokémon for your team
+          {mode === 'analysis' 
+            ? 'Choisissez un Pokémon à analyser' 
+            : 'Select 3 Pokémon for your team'}
         </p>
 
-        {/* Selected Team */}
-        <div className="bg-white/90 backdrop-blur rounded-2xl shadow-xl p-6 mb-8">
-          <h2 className="text-xl font-semibold text-gray-800 mb-4">
-            Your Team ({selectedPokemon.length}/3)
-          </h2>
-          <div className="flex gap-4 min-h-[120px]">
-            {selectedPokemon.map((pokemon) => (
-              <div
-                key={pokemon.id}
-                className="bg-gradient-to-br from-blue-100 to-indigo-100 rounded-xl p-3 flex flex-col items-center cursor-pointer hover:scale-105 transition-transform"
-                onClick={() => {
-                  audioManager.unlock();
-                  audioManager.play("pokemon_select", { volume: 0.5 });
-                  onSelectPokemon(pokemon);
-                }}
-              >
-                <img
-                  src={pokemon.sprite || "/placeholder.svg"}
-                  alt={pokemon.name}
-                  className="w-20 h-20"
-                />
-                <span className="text-sm font-medium capitalize text-gray-800">
-                  {pokemon.name}
-                </span>
-              </div>
-            ))}
-            {Array.from({ length: 3 - selectedPokemon.length }).map((_, i) => (
-              <div
-                key={`empty-${i}`}
-                className="w-28 h-28 border-2 border-dashed border-gray-300 rounded-xl flex items-center justify-center"
-              >
-                <span className="text-gray-400 text-3xl">?</span>
-              </div>
-            ))}
+        {/* Selected Team - Only show in team mode */}
+        {mode === 'team' && (
+          <div className="bg-white/90 backdrop-blur rounded-2xl shadow-xl p-6 mb-8">
+            <h2 className="text-xl font-semibold text-gray-800 mb-4">
+              Your Team ({selectedPokemon.length}/3)
+            </h2>
+            <div className="flex gap-4 min-h-[120px]">
+              {selectedPokemon.map((pokemon) => (
+                <div
+                  key={pokemon.id}
+                  className="bg-gradient-to-br from-blue-100 to-indigo-100 rounded-xl p-3 flex flex-col items-center cursor-pointer hover:scale-105 transition-transform"
+                  onClick={() => {
+                    audioManager.unlock();
+                    audioManager.play("pokemon_select", { volume: 0.5 });
+                    onSelectPokemon(pokemon);
+                  }}
+                >
+                  <img
+                    src={pokemon.sprite || "/placeholder.svg"}
+                    alt={pokemon.name}
+                    className="w-20 h-20"
+                  />
+                  <span className="text-sm font-medium capitalize text-gray-800">
+                    {pokemon.name}
+                  </span>
+                </div>
+              ))}
+              {Array.from({ length: 3 - selectedPokemon.length }).map((_, i) => (
+                <div
+                  key={`empty-${i}`}
+                  className="w-28 h-28 border-2 border-dashed border-gray-300 rounded-xl flex items-center justify-center"
+                >
+                  <span className="text-gray-400 text-3xl">?</span>
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Pokemon Grid */}
         <div className="bg-white/90 backdrop-blur rounded-2xl shadow-xl p-6">
@@ -123,24 +129,26 @@ export function PokemonSelection({
           </div>
         </div>
 
-        {/* Start Button */}
-        <div className="flex justify-center mt-8">
-          <button
-            onClick={() => {
-              audioManager.unlock();
-              audioManager.play("battle_start", { volume: 0.55 });
-              onStartBattle();
-            }}
-            disabled={selectedPokemon.length !== 3}
-            className={`px-8 py-4 rounded-xl text-xl font-bold transition-all shadow-lg ${
-              selectedPokemon.length === 3
-                ? "bg-gradient-to-r from-green-500 to-emerald-600 text-white hover:from-green-600 hover:to-emerald-700 hover:scale-105"
-                : "bg-gray-300 text-gray-500 cursor-not-allowed"
-            }`}
-          >
-            Start Battle!
-          </button>
-        </div>
+        {/* Start Button - Only show in team mode */}
+        {mode === 'team' && (
+          <div className="flex justify-center mt-8">
+            <button
+              onClick={() => {
+                audioManager.unlock();
+                audioManager.play("battle_start", { volume: 0.55 });
+                onStartBattle();
+              }}
+              disabled={selectedPokemon.length !== 3}
+              className={`px-8 py-4 rounded-xl text-xl font-bold transition-all shadow-lg ${
+                selectedPokemon.length === 3
+                  ? "bg-gradient-to-r from-green-500 to-emerald-600 text-white hover:from-green-600 hover:to-emerald-700 hover:scale-105"
+                  : "bg-gray-300 text-gray-500 cursor-not-allowed"
+              }`}
+            >
+              Start Battle!
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

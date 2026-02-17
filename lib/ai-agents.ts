@@ -1,5 +1,5 @@
 
-import { Pokemon, ATTACKS, TYPE_COLORS, getAllPokemon, getTypeEffectiveness, calculateDamage, LEVELS } from "@/lib/pokemon-types";
+import { Pokemon, ATTACKS, TYPE_COLORS, getTypeEffectiveness, calculateDamage, LEVELS } from "@/lib/pokemon-types";
 
 
 // ==========================================
